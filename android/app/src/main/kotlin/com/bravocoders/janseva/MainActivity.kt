@@ -1,4 +1,4 @@
-package com.bravocoders.jan-seva
+package com.bravocoders.janseva
 
 import io.flutter.embedding.android.FlutterActivity
 
