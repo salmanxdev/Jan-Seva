@@ -29,7 +29,7 @@ class _SplashScreenState extends State<SplashScreen> {
       backgroundColor: Colors.white,
       body: Center(
         child: Image.asset(
-          "assets/logo.png", // make sure your logo.png is added in pubspec.yaml
+          "assets/images/logo.png", // make sure your logo.png is added in pubspec.yaml
           width: 150,
           height: 150,
         ),
