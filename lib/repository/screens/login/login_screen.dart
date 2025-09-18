@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:janseva/repository/screens/otp/otp_screen.dart';
 
+const Color primaryBlue = Color(0xFF265EB9); // ✅ Figma blue
+
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key}); // ✅ added const constructor
+  const LoginScreen({super.key}); // ✅ const constructor
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -16,7 +18,7 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       body: Column(
         children: [
-          // Top Logo Section
+          // 🔹 Top Logo Section
           Expanded(
             flex: 4,
             child: Center(
@@ -26,18 +28,19 @@ class _LoginScreenState extends State<LoginScreen> {
                   fontSize: 32,
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1.5,
+                  color: primaryBlue, // ✅ make logo text consistent
                 ),
               ),
             ),
           ),
 
-          // Bottom Blue Section
+          // 🔹 Bottom Blue Section
           Expanded(
             flex: 6,
             child: Container(
               width: double.infinity,
               decoration: const BoxDecoration(
-                color: Color(0xFF1565C0), // Blue background
+                color: primaryBlue, // ✅ updated color
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(40),
                   topRight: Radius.circular(40),
@@ -66,7 +69,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 24),
 
-                    // Phone number field
+                    // 🔹 Phone number field
                     TextField(
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
@@ -86,7 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 20),
 
-                    // Next Button
+                    // 🔹 Next Button
                     ElevatedButton(
                       onPressed: () {
                         String phone = _phoneController.text.trim();
@@ -116,14 +119,14 @@ class _LoginScreenState extends State<LoginScreen> {
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
-                          color: Colors.blue,
+                          color: primaryBlue, // ✅ Figma blue text
                         ),
                       ),
                     ),
 
                     const SizedBox(height: 30),
 
-                    // Terms and Privacy
+                    // 🔹 Terms and Privacy
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: const [

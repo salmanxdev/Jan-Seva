@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:janseva/repository/screens/home/home_screen.dart';
+
+const Color primaryBlue = Color(0xFF265EB9);
 
 class ProfileFormScreen extends StatefulWidget {
   const ProfileFormScreen({super.key});
@@ -16,9 +19,16 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
   final TextEditingController phoneController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
 
+  String? selectedState;
+  String? selectedTown;
+
   bool isLoading = false;
 
-  /// Save user profile into Firestore
+  /// Example state/town lists (replace with real data if needed)
+  final List<String> states = ["Maharashtra", "Delhi", "Karnataka"];
+  final List<String> towns = ["Pune", "Mumbai", "Bengaluru", "Delhi"];
+
+  /// Save user profile into Firestore + SharedPreferences
   Future<void> _saveProfile() async {
     final uid = FirebaseAuth.instance.currentUser?.uid;
     if (uid == null) return;
@@ -26,7 +36,9 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     if (firstNameController.text.isEmpty ||
         lastNameController.text.isEmpty ||
         phoneController.text.isEmpty ||
-        emailController.text.isEmpty) {
+        emailController.text.isEmpty ||
+        selectedState == null ||
+        selectedTown == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Please fill all fields")),
       );
@@ -36,18 +48,22 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     setState(() => isLoading = true);
 
     try {
+      // 🔹 Save profile in Firestore
       await FirebaseFirestore.instance.collection("users").doc(uid).set({
-        "name":
-            "${firstNameController.text.trim()} ${lastNameController.text.trim()}",
+        "firstName": firstNameController.text.trim(),
+        "lastName": lastNameController.text.trim(),
         "phone": phoneController.text.trim(),
         "email": emailController.text.trim(),
-        "state": "", // placeholder, can be dropdown later
-        "city": "", // placeholder
-        "pincode": "", // placeholder
+        "state": selectedState,
+        "town": selectedTown,
         "createdAt": FieldValue.serverTimestamp(),
       });
 
-      // Navigate to Home
+      // 🔹 Save flag in SharedPreferences
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool("isFirstTime", false);
+
+      // 🔹 Navigate to Home
       if (mounted) {
         Navigator.pushReplacement(
           context,
@@ -76,7 +92,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
               // 🔹 User Avatar Icon
               const CircleAvatar(
                 radius: 50,
-                backgroundColor: Colors.blue,
+                backgroundColor: primaryBlue,
                 child: Icon(Icons.person, size: 60, color: Colors.white),
               ),
               const SizedBox(height: 40),
@@ -103,6 +119,31 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                 keyboardType: TextInputType.emailAddress,
               ),
 
+              const SizedBox(height: 20),
+
+              // 🔹 State & Town dropdowns
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildDropdown(
+                      "SELECT STATE",
+                      states,
+                      selectedState,
+                      (value) => setState(() => selectedState = value),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: _buildDropdown(
+                      "SELECT TOWN",
+                      towns,
+                      selectedTown,
+                      (value) => setState(() => selectedTown = value),
+                    ),
+                  ),
+                ],
+              ),
+
               const SizedBox(height: 30),
 
               // 🔹 Complete Registration Button
@@ -112,7 +153,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                 child: ElevatedButton(
                   onPressed: isLoading ? null : _saveProfile,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue,
+                    backgroundColor: primaryBlue,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(25),
                     ),
@@ -156,9 +197,12 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
   }
 
   /// Helper: Input field builder
-  Widget _buildInputField(String label, String hint,
-      TextEditingController controller,
-      {TextInputType keyboardType = TextInputType.text}) {
+  Widget _buildInputField(
+    String label,
+    String hint,
+    TextEditingController controller, {
+    TextInputType keyboardType = TextInputType.text,
+  }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
       child: Column(
@@ -167,7 +211,10 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
           Text(
             label,
             style: const TextStyle(
-                fontWeight: FontWeight.bold, fontSize: 14, color: Colors.black),
+              fontWeight: FontWeight.bold,
+              fontSize: 14,
+              color: Colors.black,
+            ),
           ),
           const SizedBox(height: 8),
           TextField(
@@ -179,16 +226,61 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                   const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(30),
-                borderSide: const BorderSide(color: Colors.blue),
+                borderSide: const BorderSide(color: primaryBlue),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(30),
-                borderSide: const BorderSide(color: Colors.blue, width: 2),
+                borderSide: const BorderSide(color: primaryBlue, width: 2),
               ),
             ),
           ),
         ],
       ),
+    );
+  }
+
+  /// Helper: Dropdown builder
+  Widget _buildDropdown(
+    String label,
+    List<String> items,
+    String? selectedValue,
+    ValueChanged<String?> onChanged,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 14,
+            color: Colors.black,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            border: Border.all(color: primaryBlue),
+            borderRadius: BorderRadius.circular(30),
+          ),
+          child: DropdownButton<String>(
+            value: selectedValue,
+            hint: Text(label.toLowerCase()),
+            isExpanded: true,
+            underline: const SizedBox(),
+            items: items
+                .map(
+                  (item) => DropdownMenuItem(
+                    value: item,
+                    child: Text(item),
+                  ),
+                )
+                .toList(),
+            onChanged: onChanged,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:janseva/repository/screens/profile_form/profile_form_screen.dart';
 
+const Color primaryBlue = Color(0xFF265EB9);
+
 class OtpValidationScreen extends StatefulWidget {
   final String phoneNumber;
 
@@ -51,7 +53,7 @@ class _OtpValidationScreenState extends State<OtpValidationScreen> {
           Container(
             width: double.infinity,
             decoration: const BoxDecoration(
-              color: Color(0xFF1565C0), // Blue background
+              color: primaryBlue, // ✅ updated color
               borderRadius: BorderRadius.only(
                 topLeft: Radius.circular(60),
                 topRight: Radius.circular(60),
