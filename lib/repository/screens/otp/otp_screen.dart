@@ -1,15 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:janseva/repository/screens/profile_form/profile_form_screen.dart';
 
-class OtpValidationScreen extends StatelessWidget {
+class OtpValidationScreen extends StatefulWidget {
   final String phoneNumber;
 
   const OtpValidationScreen({super.key, required this.phoneNumber});
 
   @override
-  Widget build(BuildContext context) {
-    final TextEditingController otpController = TextEditingController();
+  State<OtpValidationScreen> createState() => _OtpValidationScreenState();
+}
 
+class _OtpValidationScreenState extends State<OtpValidationScreen> {
+  late TextEditingController otpController;
+
+  @override
+  void initState() {
+    super.initState();
+    otpController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    otpController.dispose(); // ✅ free memory
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
       body: Column(

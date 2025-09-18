@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:janseva/repository/screens/otp/otp_screen.dart';
 
 class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key}); // ✅ added const constructor
+
   @override
-  _LoginScreenState createState() => _LoginScreenState();
+  State<LoginScreen> createState() => _LoginScreenState();
 }
 
 class _LoginScreenState extends State<LoginScreen> {
