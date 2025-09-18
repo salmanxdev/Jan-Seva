@@ -16,22 +16,36 @@ class ProfileFormScreen extends StatefulWidget {
 class _ProfileFormScreenState extends State<ProfileFormScreen> {
   final TextEditingController firstNameController = TextEditingController();
   final TextEditingController lastNameController = TextEditingController();
-  final TextEditingController phoneController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
+  final TextEditingController phoneController = TextEditingController();
 
   String? selectedState;
   String? selectedTown;
-
   bool isLoading = false;
 
   /// Example state/town lists (replace with real data if needed)
   final List<String> states = ["Maharashtra", "Delhi", "Karnataka"];
   final List<String> towns = ["Pune", "Mumbai", "Bengaluru", "Delhi"];
 
+  @override
+  void initState() {
+    super.initState();
+    // Autofill phone from Firebase Auth user
+    final phone = FirebaseAuth.instance.currentUser?.phoneNumber;
+    if (phone != null) {
+      phoneController.text = phone;
+    }
+  }
+
   /// Save user profile into Firestore + SharedPreferences
   Future<void> _saveProfile() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return;
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("No authenticated user found")),
+      );
+      return;
+    }
 
     if (firstNameController.text.isEmpty ||
         lastNameController.text.isEmpty ||
@@ -48,8 +62,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     setState(() => isLoading = true);
 
     try {
-      // 🔹 Save profile in Firestore
-      await FirebaseFirestore.instance.collection("users").doc(uid).set({
+      await FirebaseFirestore.instance.collection("users").doc(user.uid).set({
         "firstName": firstNameController.text.trim(),
         "lastName": lastNameController.text.trim(),
         "phone": phoneController.text.trim(),
@@ -59,11 +72,9 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
         "createdAt": FieldValue.serverTimestamp(),
       });
 
-      // 🔹 Save flag in SharedPreferences
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool("isFirstTime", false);
 
-      // 🔹 Navigate to Home
       if (mounted) {
         Navigator.pushReplacement(
           context,
@@ -103,12 +114,13 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
               // 🔹 Last Name
               _buildInputField("LAST NAME", "LAST NAME", lastNameController),
 
-              // 🔹 Mobile Number
+              // 🔹 Phone (read-only, prefilled from Firebase)
               _buildInputField(
                 "MOBILE NUMBER",
                 "+91 0000000000",
                 phoneController,
                 keyboardType: TextInputType.phone,
+                readOnly: true,
               ),
 
               // 🔹 Email
@@ -202,6 +214,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     String hint,
     TextEditingController controller, {
     TextInputType keyboardType = TextInputType.text,
+    bool readOnly = false,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 20),
@@ -219,6 +232,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
           const SizedBox(height: 8),
           TextField(
             controller: controller,
+            readOnly: readOnly,
             keyboardType: keyboardType,
             decoration: InputDecoration(
               hintText: hint,
