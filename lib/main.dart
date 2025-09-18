@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'repository/screens/splash/splash_screen.dart'; 
+import 'repository/screens/splash/splash_screen.dart';
 
 void main() {
   runApp(const MyApp());
@@ -11,11 +11,9 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      debugShowCheckedModeBanner: false, // removes debug banner
+      debugShowCheckedModeBanner: false,
       title: 'Jan-Seva',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
+      theme: ThemeData(primarySwatch: Colors.deepPurple),
       home: SplashScreen(),
     );
   }

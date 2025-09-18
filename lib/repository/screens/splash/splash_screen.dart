@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:janseva/repository/screens/login/login_screen.dart';
 import 'package:janseva/repository/screens/home/home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -12,9 +14,19 @@ class _SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
 
-    // Wait 3 seconds then go to HomeScreen
-    Timer(const Duration(seconds: 3), () {
-      if (mounted) {
+    // Wait 3 seconds then decide where to go
+    Timer(const Duration(seconds: 3), () async {
+      final prefs = await SharedPreferences.getInstance();
+      bool isFirstTime = prefs.getBool("isFirstTime") ?? true;
+
+      if (!mounted) return; // ✅ safety check
+
+      if (isFirstTime) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => LoginScreen()),
+        );
+      } else {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => const HomeScreen()),
@@ -29,7 +41,7 @@ class _SplashScreenState extends State<SplashScreen> {
       backgroundColor: Colors.white,
       body: Center(
         child: Image.asset(
-          "assets/images/logo.png", // make sure pubspec.yaml is updated
+          "assets/images/logo.png", // ✅ your logo
           width: 200,
           height: 200,
         ),
