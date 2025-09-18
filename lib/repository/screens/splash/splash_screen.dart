@@ -5,8 +5,10 @@ import 'package:janseva/repository/screens/login/login_screen.dart';
 import 'package:janseva/repository/screens/home/home_screen.dart';
 
 class SplashScreen extends StatefulWidget {
+  const SplashScreen({super.key}); // ✅ added const constructor
+
   @override
-  _SplashScreenState createState() => _SplashScreenState();
+  State<SplashScreen> createState() => _SplashScreenState();
 }
 
 class _SplashScreenState extends State<SplashScreen> {
@@ -24,7 +26,7 @@ class _SplashScreenState extends State<SplashScreen> {
       if (isFirstTime) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => LoginScreen()),
+          MaterialPageRoute(builder: (context) => const LoginScreen()), // ✅ make const if possible
         );
       } else {
         Navigator.pushReplacement(
