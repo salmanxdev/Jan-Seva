@@ -1,9 +1,8 @@
 plugins {
     id("com.android.application")
-    id("kotlin-android")
-    // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
-    id("dev.flutter.flutter-gradle-plugin")
-    id("com.google.gms.google-services") // ✅ Added here for Firebase
+    id("org.jetbrains.kotlin.android") // Kotlin plugin
+    id("dev.flutter.flutter-gradle-plugin") // Flutter plugin
+    id("com.google.gms.google-services") // Firebase plugin
 }
 
 android {
@@ -28,9 +27,23 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = file("my-release-key.jks")
+            storePassword = "H\$8@?4wg"   // <-- your password
+            keyAlias = "janseva_key"
+            keyPassword = "H\$8@?4wg"     // <-- your password
+        }
+    }
+
     buildTypes {
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false // optional, can enable ProGuard if needed
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
         }
     }
 }
@@ -39,5 +52,6 @@ flutter {
     source = "../.."
 }
 
-// ✅ Remove Groovy-style apply line
-// apply plugin: 'com.google.gms.google-services'
+dependencies {
+    implementation("com.google.firebase:firebase-auth-ktx:22.1.0")
+}
