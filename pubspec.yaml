@@ -24,7 +24,11 @@ dependencies:
 
   # Media & utilities
   image_picker: ^1.0.7
-  record: ^4.4.4          # 👈 downgraded for stable APIs
+
+  # 👇 Use local record plugin instead of pub.dev
+  record:
+    path: ./plugins/record
+
   geolocator: ^11.0.0
   geocoding: ^2.1.1       # 👈 added
   http: ^1.2.1
