@@ -78,14 +78,11 @@ class _LoginScreenState extends State<LoginScreen> {
           Expanded(
             flex: 4,
             child: Center(
-              child: Text(
-                "Jan-Seva",
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.5,
-                  color: primaryBlue,
-                ),
+              child: Image.asset(
+                "assets/images/logo.png", // ✅ same logo as SplashScreen
+                width: 180,
+                height: 180,
+                fit: BoxFit.contain,
               ),
             ),
           ),

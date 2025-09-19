@@ -6,7 +6,7 @@ const Color primaryBlue = Color(0xFF265EB9);
 
 class OtpValidationScreen extends StatefulWidget {
   final String phoneNumber;
-  final String verificationId; // ✅ new: we need this from LoginScreen
+  final String verificationId; // ✅ from LoginScreen
 
   const OtpValidationScreen({
     super.key,
@@ -84,17 +84,15 @@ class _OtpValidationScreenState extends State<OtpValidationScreen> {
       body: Column(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // 🔹 Logo Section
-          const Padding(
-            padding: EdgeInsets.only(top: 100.0),
+          // 🔹 Logo Section (replaced text with logo image)
+          Padding(
+            padding: const EdgeInsets.only(top: 100.0),
             child: Center(
-              child: Text(
-                "Jan-Seva",
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.5,
-                ),
+              child: Image.asset(
+                "assets/images/logo.png", // ✅ same as Splash + Login
+                width: 160,
+                height: 160,
+                fit: BoxFit.contain,
               ),
             ),
           ),

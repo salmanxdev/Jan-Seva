@@ -39,11 +39,10 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("release")
-            isMinifyEnabled = false // optional, can enable ProGuard if needed
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
+            // 🚀 Disable shrinking completely for now
+            isMinifyEnabled = false
+            isShrinkResources = false
+            // ❌ No proguardFiles here because minify is disabled
         }
     }
 }
