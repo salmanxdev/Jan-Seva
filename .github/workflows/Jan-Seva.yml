@@ -30,7 +30,11 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # 5️⃣ Build the release APK
+      # 5️⃣ Generate App Icons
+      - name: Generate App Icons
+        run: flutter pub run flutter_launcher_icons:main
+
+      # 6️⃣ Build the release APK
       - name: Build APK
         run: flutter build apk --release
         env:   # 🔑 Pass keystore secrets to Gradle
@@ -38,7 +42,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
-      # 6️⃣ Upload APK as artifact
+      # 7️⃣ Upload APK as artifact
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:

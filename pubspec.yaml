@@ -30,19 +30,25 @@ dependencies:
     path: ./plugins/record
 
   geolocator: ^11.0.0
-  geocoding: ^2.1.1       # 👈 added
+  geocoding: ^2.1.1
   http: ^1.2.1
-  image: ^3.3.0           # 👈 downgraded for stable APIs
-  path_provider: ^2.1.4   # 👈 added
+  image: ^3.3.0
+  path_provider: ^2.1.4
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
 
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.13.1   # 👈 added
 
 flutter:
   uses-material-design: true
 
   assets:
-    - assets/images/logo.png
+    - assets/images/logo.png   # 👈 splash / in-app logo
+
+flutter_icons:
+  android: true
+  ios: true
+  image_path: "assets/images/app_icon.png"   # 👈 launcher icon only
