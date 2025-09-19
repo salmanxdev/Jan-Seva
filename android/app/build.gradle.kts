@@ -29,10 +29,15 @@ android {
 
     signingConfigs {
         create("release") {
+            // 🔑 Load values from GitHub Secrets (passed as env vars in CI)
+            val keystorePassword: String? = System.getenv("KEYSTORE_PASSWORD")
+            val keyAlias: String? = System.getenv("KEY_ALIAS")
+            val keyPassword: String? = System.getenv("KEY_PASSWORD")
+
             storeFile = file("my-release-key.jks")
-            storePassword = "H\$8@?4wg"   // <-- your password
-            keyAlias = "janseva_key"
-            keyPassword = "H\$8@?4wg"     // <-- your password
+            storePassword = keystorePassword
+            this.keyAlias = keyAlias
+            this.keyPassword = keyPassword
         }
     }
 
@@ -42,7 +47,7 @@ android {
             // 🚀 Disable shrinking completely for now
             isMinifyEnabled = false
             isShrinkResources = false
-            // ❌ No proguardFiles here because minify is disabled
+            // ❌ No proguardFiles because minify is disabled
         }
     }
 }

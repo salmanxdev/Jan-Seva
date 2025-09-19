@@ -21,6 +21,10 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      # ✅ Decode Keystore from GitHub Secret
+      - name: Decode Keystore
+        run: echo "$KEYSTORE_BASE64" | base64 --decode > android/app/my-release-key.jks
+
       - name: Build APK
         run: flutter build apk --release
 
