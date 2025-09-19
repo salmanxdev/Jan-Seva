@@ -105,7 +105,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     const Text(
-                      "- log in -",
+                      "- Log in -",
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
@@ -114,7 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      "enter your number below to login",
+                      "Enter your number below to login",
                       style: TextStyle(
                         fontSize: 14,
                         color: Colors.white70,
@@ -158,7 +158,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: isLoading
                           ? const CircularProgressIndicator()
                           : const Text(
-                              "next >",
+                              "Next >",
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
