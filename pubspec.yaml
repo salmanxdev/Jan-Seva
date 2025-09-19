@@ -24,10 +24,12 @@ dependencies:
 
   # Media & utilities
   image_picker: ^1.0.7
-  record: ^5.0.5
+  record: ^4.4.4          # 👈 downgraded for stable APIs
   geolocator: ^11.0.0
+  geocoding: ^2.1.1       # 👈 added
   http: ^1.2.1
-  image: ^4.2.0   # for stamping map on photo
+  image: ^3.3.0           # 👈 downgraded for stable APIs
+  path_provider: ^2.1.4   # 👈 added
 
 dev_dependencies:
   flutter_test:

@@ -8,12 +8,11 @@ import 'package:path_provider/path_provider.dart';
 class StorageService {
   final FirebaseStorage _storage = FirebaseStorage.instance;
 
+  /// Upload a file to Firebase Storage
   Future<String> uploadFile(File file, String destinationPath) async {
     final ref = _storage.ref().child(destinationPath);
-    final uploadTask = ref.putFile(file);
-    final snapshot = await uploadTask;
-    final url = await snapshot.ref.getDownloadURL();
-    return url;
+    final snapshot = await ref.putFile(file);
+    return await snapshot.ref.getDownloadURL();
   }
 
   /// Stamp a Google Static Map on the photo and upload the stamped file.
@@ -24,7 +23,7 @@ class StorageService {
     required String reportId,
     required String googleMapsApiKey,
   }) async {
-    // 1: fetch static map
+    // 1️⃣ Fetch static map image
     final mapUrl =
         'https://maps.googleapis.com/maps/api/staticmap?center=$latitude,$longitude&zoom=16&size=600x200&markers=color:red%7C$latitude,$longitude&key=$googleMapsApiKey';
 
@@ -33,42 +32,53 @@ class StorageService {
       // fallback: upload original photo
       return uploadFile(photoFile, 'reports/$reportId/photo.jpg');
     }
+
     final mapImg = img.decodeImage(response.bodyBytes);
     if (mapImg == null) {
       return uploadFile(photoFile, 'reports/$reportId/photo.jpg');
     }
 
-    // 2: load photo and draw map as overlay
+    // 2️⃣ Load main photo
     final photoBytes = await photoFile.readAsBytes();
     final photoImg = img.decodeImage(photoBytes);
-    if (photoImg == null) return uploadFile(photoFile, 'reports/$reportId/photo.jpg');
+    if (photoImg == null) {
+      return uploadFile(photoFile, 'reports/$reportId/photo.jpg');
+    }
 
-    // make resized map (about 30% width of photo)
+    // Resize map to ~30% width of photo
     final mapWidth = (photoImg.width * 0.35).toInt();
     final resizedMap = img.copyResize(mapImg, width: mapWidth);
 
-    // add a small semi-transparent background rectangle under map for readability
+    // Position bottom-right
     final margin = 10;
     final dstX = photoImg.width - resizedMap.width - margin;
     final dstY = photoImg.height - resizedMap.height - margin;
 
-    // draw a rounded rectangle background (simple filled rectangle)
-    img.fillRect(photoImg, dstX - 6, dstY - 6, dstX + resizedMap.width + 6,
-        dstY + resizedMap.height + 6, img.getColor(255, 255, 255, 150));
+    // 3️⃣ Draw white background rectangle (no alpha in image v3)
+    img.drawRect(
+      photoImg,
+      dstX - 6,
+      dstY - 6,
+      dstX + resizedMap.width + 6,
+      dstY + resizedMap.height + 6,
+      color: img.getColor(255, 255, 255),
+    );
 
-    // composite map onto photo
-    img.copyInto(photoImg, resizedMap, dstX: dstX, dstY: dstY);
+    // 4️⃣ Overlay map on top of photo
+    img.copyInto(photoImg, resizedMap, dstX: dstX, dstY: dstY, blend: true);
 
-    // 3: encode and save temporary stamped file
+    // 5️⃣ Encode new stamped image
     final stampedBytes = img.encodeJpg(photoImg, quality: 85);
     final tmpDir = await getTemporaryDirectory();
-    final stampedFile = File('${tmpDir.path}/stamped_${DateTime.now().millisecondsSinceEpoch}.jpg');
+    final stampedFile = File(
+      '${tmpDir.path}/stamped_${DateTime.now().millisecondsSinceEpoch}.jpg',
+    );
     await stampedFile.writeAsBytes(stampedBytes);
 
-    // 4: upload stamped file
+    // 6️⃣ Upload to Firebase Storage
     final uploadedUrl = await uploadFile(stampedFile, 'reports/$reportId/photo.jpg');
 
-    // delete temp file optionally
+    // Cleanup
     try {
       if (await stampedFile.exists()) await stampedFile.delete();
     } catch (_) {}
