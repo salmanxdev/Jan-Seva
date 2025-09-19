@@ -54,15 +54,18 @@ class StorageService {
     final dstX = photoImg.width - resizedMap.width - margin;
     final dstY = photoImg.height - resizedMap.height - margin;
 
-    // 3️⃣ Draw white background rectangle (no alpha in image v3)
-    img.drawRect(
-      photoImg,
-      dstX - 6,
-      dstY - 6,
-      dstX + resizedMap.width + 6,
-      dstY + resizedMap.height + 6,
-      color: img.getColor(255, 255, 255),
-    );
+    // 3️⃣ Draw thin red border rectangle around the map area
+    final borderColor = img.getColor(255, 0, 0); // Red
+    // Top line
+    img.drawLine(photoImg, dstX - 6, dstY - 6, dstX + resizedMap.width + 6, dstY - 6, borderColor);
+    // Bottom line
+    img.drawLine(photoImg, dstX - 6, dstY + resizedMap.height + 6, dstX + resizedMap.width + 6,
+        dstY + resizedMap.height + 6, borderColor);
+    // Left line
+    img.drawLine(photoImg, dstX - 6, dstY - 6, dstX - 6, dstY + resizedMap.height + 6, borderColor);
+    // Right line
+    img.drawLine(photoImg, dstX + resizedMap.width + 6, dstY - 6,
+        dstX + resizedMap.width + 6, dstY + resizedMap.height + 6, borderColor);
 
     // 4️⃣ Overlay map on top of photo
     img.copyInto(photoImg, resizedMap, dstX: dstX, dstY: dstY, blend: true);
