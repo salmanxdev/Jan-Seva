@@ -9,28 +9,36 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # 1️⃣ Checkout the code
       - name: Checkout code
         uses: actions/checkout@v3
 
+      # 2️⃣ Set up Flutter
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: "3.35.2"
           channel: "stable"
 
+      # 3️⃣ Decode the keystore from GitHub Secrets
       - name: Decode Keystore
         run: echo "$KEYSTORE_BASE64" | base64 --decode > android/app/my-release-key.jks
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
 
+      # 4️⃣ Install dependencies
       - name: Install dependencies
         run: flutter pub get
 
+      # 5️⃣ Build the release APK
       - name: Build APK
         run: flutter build apk --release
-        env:   # 🔑 Expose secrets to Gradle
+        env:   # 🔑 Pass keystore secrets to Gradle
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
 
+      # 6️⃣ Upload APK as artifact
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
