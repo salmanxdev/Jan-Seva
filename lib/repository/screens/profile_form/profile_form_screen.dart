@@ -23,9 +23,25 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
   String? selectedTown;
   bool isLoading = false;
 
-  /// Example state/town lists (replace with real data if needed)
-  final List<String> states = ["Maharashtra", "Delhi", "Karnataka"];
-  final List<String> towns = ["Pune", "Mumbai", "Bengaluru", "Delhi"];
+  /// All Indian states
+  final List<String> states = [
+    "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
+    "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand",
+    "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur",
+    "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab",
+    "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
+    "Uttar Pradesh", "Uttarakhand", "West Bengal", "Delhi", "Jammu & Kashmir",
+    "Ladakh", "Puducherry", "Chandigarh", "Dadra & Nagar Haveli", "Daman & Diu",
+    "Andaman & Nicobar Islands", "Lakshadweep"
+  ];
+
+  /// Districts for each state
+  final Map<String, List<String>> districts = {
+    "Maharashtra": ["Mumbai", "Pune", "Nagpur", "Thane", "Nashik", "Aurangabad"],
+    "Delhi": ["New Delhi", "North Delhi", "South Delhi", "East Delhi", "West Delhi", "Central Delhi"],
+    "Karnataka": ["Bengaluru Urban", "Bengaluru Rural", "Mysuru", "Mangaluru", "Hubli"],
+    // Add other states with their districts as needed
+  };
 
   @override
   void initState() {
@@ -109,12 +125,12 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
               const SizedBox(height: 40),
 
               // 🔹 First Name
-              _buildInputField("FIRST NAME", "NAME", firstNameController),
+              _buildInputField("FIRST NAME", "Name", firstNameController),
 
               // 🔹 Last Name
-              _buildInputField("LAST NAME", "LAST NAME", lastNameController),
+              _buildInputField("LAST NAME", "Last Name", lastNameController),
 
-              // 🔹 Phone (read-only, prefilled from Firebase)
+              // 🔹 Phone (read-only)
               _buildInputField(
                 "MOBILE NUMBER",
                 "+91 0000000000",
@@ -133,7 +149,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
 
               const SizedBox(height: 20),
 
-              // 🔹 State & Town dropdowns
+              // 🔹 State & District dropdowns
               Row(
                 children: [
                   Expanded(
@@ -141,16 +157,22 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                       "SELECT STATE",
                       states,
                       selectedState,
-                      (value) => setState(() => selectedState = value),
+                      (value) {
+                        setState(() {
+                          selectedState = value;
+                          selectedTown = null; // reset district when state changes
+                        });
+                      },
                     ),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: _buildDropdown(
-                      "SELECT TOWN",
-                      towns,
+                      "SELECT DISTRICT",
+                      selectedState != null ? (districts[selectedState!] ?? []) : [],
                       selectedTown,
                       (value) => setState(() => selectedTown = value),
+                      enabled: selectedState != null,
                     ),
                   ),
                 ],
@@ -258,8 +280,9 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     String label,
     List<String> items,
     String? selectedValue,
-    ValueChanged<String?> onChanged,
-  ) {
+    ValueChanged<String?> onChanged, {
+    bool enabled = true,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -283,15 +306,17 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
             hint: Text(label.toLowerCase()),
             isExpanded: true,
             underline: const SizedBox(),
-            items: items
-                .map(
-                  (item) => DropdownMenuItem(
-                    value: item,
-                    child: Text(item),
-                  ),
-                )
-                .toList(),
-            onChanged: onChanged,
+            items: enabled
+                ? items
+                    .map(
+                      (item) => DropdownMenuItem(
+                        value: item,
+                        child: Text(item),
+                      ),
+                    )
+                    .toList()
+                : null,
+            onChanged: enabled ? onChanged : null,
           ),
         ),
       ],
