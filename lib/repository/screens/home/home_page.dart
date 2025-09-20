@@ -21,7 +21,7 @@ class _HomePageState extends State<HomePage> {
 
   Map<String, dynamic>? userReport;
   List<Map<String, dynamic>> areaReports = [];
-
+  List<String> debugLogs = [];
   final Map<String, String> _thumbnailCache = {};
 
   @override
@@ -30,23 +30,37 @@ class _HomePageState extends State<HomePage> {
     _loadData();
   }
 
-  Future<void> _loadData() async {
-    if (user == null) return;
+  void addLog(String message) {
+    debugLogs.add(message);
+  }
 
-    setState(() => isLoading = true);
+  Future<void> _loadData() async {
+    if (user == null) {
+      addLog("❌ No user logged in");
+      setState(() => isLoading = false);
+      return;
+    }
+
+    setState(() {
+      isLoading = true;
+      debugLogs.clear();
+    });
 
     try {
-      // 1️⃣ Get user profile pincode
+      // 🔹 1️⃣ Get user profile pincode
       final userDoc = await FirebaseFirestore.instance
           .collection('users')
           .doc(user!.uid)
           .get();
+
       final userData = userDoc.data() ?? {};
       final rawPincode = userData['areaPincode'] ?? userData['pincode'];
-      final pincode = rawPincode?.toString(); // ensure string type
-      debugPrint("✅ User pincode: $pincode");
+      final pincode = rawPincode?.toString().trim();
 
-      // 2️⃣ Latest user report
+      addLog("✅ User data: $userData");
+      addLog("ℹ️ User pincode: $pincode");
+
+      // 🔹 2️⃣ Latest user report
       final userReportsSnap = await FirebaseFirestore.instance
           .collection('reports')
           .where('userId', isEqualTo: user!.uid)
@@ -57,13 +71,16 @@ class _HomePageState extends State<HomePage> {
       if (userReportsSnap.docs.isNotEmpty) {
         userReport = userReportsSnap.docs.first.data();
         userReport!['reportId'] = userReportsSnap.docs.first.id;
-        debugPrint("✅ Found user report: ${userReport!['reportId']}");
+        addLog("✅ Found user report: ${userReport!['reportId']}");
+        if (!userReport!.containsKey('createdAt')) {
+          addLog("⚠️ Missing createdAt in user report");
+        }
       } else {
         userReport = null;
-        debugPrint("⚠️ No report found for this user");
+        addLog("⚠️ No report found for this user");
       }
 
-      // 3️⃣ Reports in same area
+      // 🔹 3️⃣ Reports in same area
       if (pincode != null && pincode.isNotEmpty) {
         final areaReportsSnap = await FirebaseFirestore.instance
             .collection('reports')
@@ -74,29 +91,27 @@ class _HomePageState extends State<HomePage> {
         areaReports = areaReportsSnap.docs.map((doc) {
           final map = doc.data();
           map['reportId'] = doc.id;
+
+          // Highlight missing fields
+          if (!map.containsKey('createdAt')) addLog("⚠️ Missing createdAt in ${doc.id}");
+          if (!map.containsKey('areaPincode')) addLog("⚠️ Missing areaPincode in ${doc.id}");
           return map;
         }).toList();
 
-        debugPrint("✅ Found ${areaReports.length} area reports");
-        for (var r in areaReports) {
-          debugPrint(
-              "Area report: ${r['reportId']} in areaPincode ${r['areaPincode']}");
-        }
+        addLog("✅ Found ${areaReports.length} area reports");
       } else {
-        debugPrint("⚠️ User profile has no pincode");
+        addLog("⚠️ User profile has no pincode");
         areaReports = [];
       }
     } catch (e) {
-      debugPrint("❌ Error loading reports: $e");
+      addLog("❌ Error loading reports: $e");
     } finally {
       if (mounted) setState(() => isLoading = false);
     }
   }
 
-  String _computeDays(Timestamp ts) {
-    final days = DateTime.now().difference(ts.toDate()).inDays;
-    return days.toString();
-  }
+  String _computeDays(Timestamp ts) =>
+      DateTime.now().difference(ts.toDate()).inDays.toString();
 
   int _getStatusIndex(String status) {
     const statusList = [
@@ -131,9 +146,7 @@ class _HomePageState extends State<HomePage> {
     return url;
   }
 
-  Future<void> _refresh() async {
-    await _loadData();
-  }
+  Future<void> _refresh() async => _loadData();
 
   @override
   Widget build(BuildContext context) {
@@ -237,7 +250,6 @@ class _HomePageState extends State<HomePage> {
                   ),
                 ),
                 const SizedBox(height: 16),
-
                 if (areaReports.isEmpty)
                   const Text("No recent updates",
                       style: TextStyle(color: Colors.black54))
@@ -255,7 +267,9 @@ class _HomePageState extends State<HomePage> {
                             imageUrl: thumbUrl,
                             issueName: report['category'] ?? 'Issue',
                             area: report['areaPincode'] ?? 'Unknown',
-                            timeTaken: _computeDays(report['createdAt']),
+                            timeTaken: report.containsKey('createdAt')
+                                ? _computeDays(report['createdAt'])
+                                : "N/A",
                             city: report['district'] ??
                                 report['town'] ??
                                 report['city'] ??
@@ -265,6 +279,26 @@ class _HomePageState extends State<HomePage> {
                       },
                     );
                   }).toList(),
+
+                const SizedBox(height: 24),
+                // 🔹 Debug Logs Panel
+                ExpansionTile(
+                  title: const Text(
+                    "Debug Logs",
+                    style: TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                  children: debugLogs
+                      .map((e) => Padding(
+                            padding: const EdgeInsets.all(4.0),
+                            child: Text(
+                              e,
+                              style: const TextStyle(
+                                  fontSize: 13, color: Colors.black87),
+                            ),
+                          ))
+                      .toList(),
+                ),
               ],
             ),
           ),
