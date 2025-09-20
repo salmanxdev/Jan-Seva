@@ -20,7 +20,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
   final TextEditingController lastNameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController phoneController = TextEditingController();
-  final TextEditingController pincodeController = TextEditingController(); // ✅ New controller
+  final TextEditingController pincodeController = TextEditingController();
 
   String? selectedState;
   String? selectedDistrict;
@@ -32,9 +32,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
 
     // Autofill phone from Firebase Auth user
     final phone = FirebaseAuth.instance.currentUser?.phoneNumber;
-    if (phone != null) {
-      phoneController.text = phone;
-    }
+    if (phone != null) phoneController.text = phone;
 
     // Load existing profile data
     _loadProfile();
@@ -45,7 +43,8 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return;
 
-    final doc = await FirebaseFirestore.instance.collection("users").doc(user.uid).get();
+    final doc =
+        await FirebaseFirestore.instance.collection("users").doc(user.uid).get();
     if (!doc.exists) return;
 
     final data = doc.data()!;
@@ -55,7 +54,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
       emailController.text = data["email"] ?? "";
       selectedState = data["state"];
       selectedDistrict = data["district"];
-      pincodeController.text = data["pincode"] ?? ""; // ✅ Load pincode
+      pincodeController.text = data["pincode"] ?? "";
     });
   }
 
@@ -75,7 +74,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
         emailController.text.isEmpty ||
         selectedState == null ||
         selectedDistrict == null ||
-        pincodeController.text.isEmpty) { // ✅ Validate pincode
+        pincodeController.text.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Please fill all fields")),
       );
@@ -85,16 +84,41 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     setState(() => isLoading = true);
 
     try {
-      await FirebaseFirestore.instance.collection("users").doc(user.uid).set({
-        "firstName": firstNameController.text.trim(),
-        "lastName": lastNameController.text.trim(),
-        "phone": phoneController.text.trim(),
-        "email": emailController.text.trim(),
-        "state": selectedState,
-        "district": selectedDistrict,
-        "pincode": pincodeController.text.trim(), // ✅ Save pincode
-        "createdAt": FieldValue.serverTimestamp(),
-      });
+      final userDocRef =
+          FirebaseFirestore.instance.collection("users").doc(user.uid);
+
+      final docSnapshot = await userDocRef.get();
+
+      // If new user → set default role
+      if (!docSnapshot.exists) {
+        await userDocRef.set({
+          "firstName": firstNameController.text.trim(),
+          "lastName": lastNameController.text.trim(),
+          "phone": phoneController.text.trim(),
+          "email": emailController.text.trim(),
+          "state": selectedState,
+          "district": selectedDistrict,
+          "pincode": pincodeController.text.trim(),
+          "role": "user", // ✅ default role
+          "createdAt": FieldValue.serverTimestamp(),
+        });
+        debugPrint("✅ New user created with role: user");
+      } else {
+        // Existing user → update profile, but keep role if exists
+        final existingData = docSnapshot.data()!;
+        await userDocRef.set({
+          "firstName": firstNameController.text.trim(),
+          "lastName": lastNameController.text.trim(),
+          "phone": phoneController.text.trim(),
+          "email": emailController.text.trim(),
+          "state": selectedState,
+          "district": selectedDistrict,
+          "pincode": pincodeController.text.trim(),
+          "role": existingData["role"] ?? "user", // keep existing role or default
+          "createdAt": existingData["createdAt"] ?? FieldValue.serverTimestamp(),
+        });
+        debugPrint("✅ Existing user profile updated");
+      }
 
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool("isFirstTime", false);
@@ -124,21 +148,14 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // 🔹 User Avatar Icon
               const CircleAvatar(
                 radius: 50,
                 backgroundColor: primaryBlue,
                 child: Icon(Icons.person, size: 60, color: Colors.white),
               ),
               const SizedBox(height: 40),
-
-              // 🔹 First Name
               _buildInputField("FIRST NAME", "Name", firstNameController),
-
-              // 🔹 Last Name
               _buildInputField("LAST NAME", "Last Name", lastNameController),
-
-              // 🔹 Phone (read-only)
               _buildInputField(
                 "MOBILE NUMBER",
                 "+91 0000000000",
@@ -146,18 +163,13 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                 keyboardType: TextInputType.phone,
                 readOnly: true,
               ),
-
-              // 🔹 Email
               _buildInputField(
                 "E-MAIL",
                 "example@gmail.com",
                 emailController,
                 keyboardType: TextInputType.emailAddress,
               ),
-
               const SizedBox(height: 20),
-
-              // 🔹 State & District dropdowns
               Row(
                 children: [
                   Expanded(
@@ -168,7 +180,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                       (value) {
                         setState(() {
                           selectedState = value;
-                          selectedDistrict = null; // reset district when state changes
+                          selectedDistrict = null;
                         });
                       },
                     ),
@@ -186,20 +198,14 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                   ),
                 ],
               ),
-
               const SizedBox(height: 16),
-
-              // 🔹 Pincode Input (full width)
               _buildInputField(
                 "PINCODE",
                 "Enter Pincode",
                 pincodeController,
                 keyboardType: TextInputType.number,
               ),
-
               const SizedBox(height: 30),
-
-              // 🔹 Complete Registration Button
               SizedBox(
                 width: double.infinity,
                 height: 50,
@@ -222,10 +228,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                         ),
                 ),
               ),
-
               const SizedBox(height: 20),
-
-              // 🔹 Terms & Privacy
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: const [
@@ -249,7 +252,6 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     );
   }
 
-  /// Helper: Input field builder
   Widget _buildInputField(
     String label,
     String hint,
@@ -294,7 +296,6 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     );
   }
 
-  /// Helper: Dropdown builder
   Widget _buildDropdown(
     String label,
     List<String> items,
