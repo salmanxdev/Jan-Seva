@@ -1,8 +1,10 @@
+// lib/repository/screens/profile/profile_form_screen.dart
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:janseva/repository/screens/home/home_screen.dart';
+import '../../../data/india_states.dart'; // ✅ Import states & districts
 
 const Color primaryBlue = Color(0xFF265EB9);
 
@@ -20,28 +22,8 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
   final TextEditingController phoneController = TextEditingController();
 
   String? selectedState;
-  String? selectedTown;
+  String? selectedDistrict;
   bool isLoading = false;
-
-  /// All Indian states
-  final List<String> states = [
-    "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
-    "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand",
-    "Karnataka", "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur",
-    "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Punjab",
-    "Rajasthan", "Sikkim", "Tamil Nadu", "Telangana", "Tripura",
-    "Uttar Pradesh", "Uttarakhand", "West Bengal", "Delhi", "Jammu & Kashmir",
-    "Ladakh", "Puducherry", "Chandigarh", "Dadra & Nagar Haveli", "Daman & Diu",
-    "Andaman & Nicobar Islands", "Lakshadweep"
-  ];
-
-  /// Districts for each state
-  final Map<String, List<String>> districts = {
-    "Maharashtra": ["Mumbai", "Pune", "Nagpur", "Thane", "Nashik", "Aurangabad"],
-    "Delhi": ["New Delhi", "North Delhi", "South Delhi", "East Delhi", "West Delhi", "Central Delhi"],
-    "Karnataka": ["Bengaluru Urban", "Bengaluru Rural", "Mysuru", "Mangaluru", "Hubli"],
-    // Add other states with their districts as needed
-  };
 
   @override
   void initState() {
@@ -68,7 +50,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
         phoneController.text.isEmpty ||
         emailController.text.isEmpty ||
         selectedState == null ||
-        selectedTown == null) {
+        selectedDistrict == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Please fill all fields")),
       );
@@ -84,7 +66,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
         "phone": phoneController.text.trim(),
         "email": emailController.text.trim(),
         "state": selectedState,
-        "town": selectedTown,
+        "district": selectedDistrict,
         "createdAt": FieldValue.serverTimestamp(),
       });
 
@@ -155,12 +137,12 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                   Expanded(
                     child: _buildDropdown(
                       "SELECT STATE",
-                      states,
+                      indianStates,
                       selectedState,
                       (value) {
                         setState(() {
                           selectedState = value;
-                          selectedTown = null; // reset district when state changes
+                          selectedDistrict = null; // reset district when state changes
                         });
                       },
                     ),
@@ -169,9 +151,11 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                   Expanded(
                     child: _buildDropdown(
                       "SELECT DISTRICT",
-                      selectedState != null ? (districts[selectedState!] ?? []) : [],
-                      selectedTown,
-                      (value) => setState(() => selectedTown = value),
+                      selectedState != null
+                          ? (indianDistricts[selectedState!] ?? [])
+                          : [],
+                      selectedDistrict,
+                      (value) => setState(() => selectedDistrict = value),
                       enabled: selectedState != null,
                     ),
                   ),
@@ -306,16 +290,14 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
             hint: Text(label.toLowerCase()),
             isExpanded: true,
             underline: const SizedBox(),
-            items: enabled
-                ? items
-                    .map(
-                      (item) => DropdownMenuItem(
-                        value: item,
-                        child: Text(item),
-                      ),
-                    )
-                    .toList()
-                : null,
+            items: items
+                .map(
+                  (item) => DropdownMenuItem(
+                    value: item,
+                    child: Text(item),
+                  ),
+                )
+                .toList(),
             onChanged: enabled ? onChanged : null,
           ),
         ),
