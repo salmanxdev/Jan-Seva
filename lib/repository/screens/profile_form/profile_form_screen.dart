@@ -156,7 +156,6 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                           : [],
                       selectedDistrict,
                       (value) => setState(() => selectedDistrict = value),
-                      enabled: selectedState != null,
                     ),
                   ),
                 ],
@@ -264,9 +263,8 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
     String label,
     List<String> items,
     String? selectedValue,
-    ValueChanged<String?> onChanged, {
-    bool enabled = true,
-  }) {
+    ValueChanged<String?> onChanged,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -298,7 +296,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                   ),
                 )
                 .toList(),
-            onChanged: enabled ? onChanged : null,
+            onChanged: onChanged,
           ),
         ),
       ],
