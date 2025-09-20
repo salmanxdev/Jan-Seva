@@ -1,4 +1,3 @@
-// lib/services/report_service.dart
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -42,6 +41,7 @@ class ReportService {
           longitude: position.longitude,
           reportId: reportId,
           googleMapsApiKey: googleMapsApiKey,
+          userPincode: areaPincode,  // ✅ Required parameter added
         );
       } else {
         photoUrl = await _storageService.uploadFile(photoFile, 'reports/$reportId/photo.jpg');

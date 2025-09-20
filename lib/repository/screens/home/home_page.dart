@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
+import 'package:path_provider/path_provider.dart';
 
 const primaryBlue = Color(0xFF265EB9);
 
@@ -19,6 +21,9 @@ class _HomePageState extends State<HomePage> {
   Map<String, dynamic>? userReport;
   List<Map<String, dynamic>> areaReports = [];
 
+  // Cache for thumbnails
+  final Map<String, String> _thumbnailCache = {};
+
   @override
   void initState() {
     super.initState();
@@ -35,7 +40,7 @@ class _HomePageState extends State<HomePage> {
           .doc(user!.uid)
           .get();
       final userData = userDoc.data();
-      final pincode = userData?['pincode'];
+      final pincode = userData?['areaPincode'] ?? userData?['pincode'];
 
       // 2️⃣ Fetch the latest report of this user
       final userReportsSnap = await FirebaseFirestore.instance
@@ -52,7 +57,7 @@ class _HomePageState extends State<HomePage> {
       // 3️⃣ Fetch reports in the same area
       final areaReportsSnap = await FirebaseFirestore.instance
           .collection('reports')
-          .where('area', isEqualTo: pincode)
+          .where('areaPincode', isEqualTo: pincode)
           .orderBy('createdAt', descending: true)
           .get();
 
@@ -83,16 +88,29 @@ class _HomePageState extends State<HomePage> {
     return statusList.indexOf(status);
   }
 
+  /// Get thumbnail for video/photo with caching
   Future<String> _getThumbnail(String url) async {
+    if (_thumbnailCache.containsKey(url)) return _thumbnailCache[url]!;
+
     if (url.endsWith(".mp4")) {
-      final thumb = await VideoThumbnail.thumbnailFile(
-        video: url,
-        imageFormat: ImageFormat.JPEG,
-        maxHeight: 100,
-        quality: 75,
-      );
-      return thumb ?? url;
+      try {
+        final tempDir = await getTemporaryDirectory();
+        final thumbPath = await VideoThumbnail.thumbnailFile(
+          video: url,
+          thumbnailPath: tempDir.path,
+          imageFormat: ImageFormat.JPEG,
+          maxHeight: 120,
+          quality: 75,
+        );
+        if (thumbPath != null) {
+          _thumbnailCache[url] = thumbPath;
+          return thumbPath;
+        }
+      } catch (_) {
+        // fallback to url
+      }
     }
+    _thumbnailCache[url] = url;
     return url;
   }
 
@@ -109,7 +127,7 @@ class _HomePageState extends State<HomePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 🔹 App Logo (small, replacing "Jan-Seva" text)
+          // 🔹 App Logo (small)
           Center(
             child: Image.asset(
               "assets/images/logo.png",
@@ -141,7 +159,8 @@ class _HomePageState extends State<HomePage> {
                           style: const TextStyle(color: Colors.white),
                         ),
                         const SizedBox(height: 12),
-                        ..._buildStatusItems(userReport!['status']),
+                        ..._buildStatusItems(
+                            userReport!['status'] ?? "Verification & Assignment"),
                       ],
                     ),
                   ),
@@ -189,18 +208,19 @@ class _HomePageState extends State<HomePage> {
           const SizedBox(height: 16),
 
           ...areaReports.map((report) {
+            final mediaUrl = report['photoUrl'] ?? report['videoUrl'] ?? '';
             return FutureBuilder<String>(
-              future: _getThumbnail(report['mediaUrl']),
+              future: _getThumbnail(mediaUrl),
               builder: (context, snapshot) {
-                final thumbUrl = snapshot.data ?? report['mediaUrl'];
+                final thumbUrl = snapshot.data ?? mediaUrl;
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 16),
                   child: _IssueCard(
                     imageUrl: thumbUrl,
-                    issueName: report['category'],
-                    area: report['area'],
+                    issueName: report['category'] ?? 'Issue',
+                    area: report['areaPincode'] ?? 'Unknown',
                     timeTaken: _computeDays(report['createdAt']),
-                    city: report['city'],
+                    city: report['town'] ?? report['city'] ?? '',
                   ),
                 );
               },
@@ -297,11 +317,17 @@ class _IssueCard extends StatelessWidget {
               topLeft: Radius.circular(20),
               bottomLeft: Radius.circular(20),
             ),
-            child: Image.network(
-              imageUrl,
+            child: Image.file(
+              File(imageUrl),
               width: 100,
               height: 100,
               fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) => Container(
+                width: 100,
+                height: 100,
+                color: Colors.grey,
+                child: const Icon(Icons.image, color: Colors.white),
+              ),
             ),
           ),
           const SizedBox(width: 12),

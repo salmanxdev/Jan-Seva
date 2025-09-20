@@ -24,11 +24,9 @@ dependencies:
 
   # Media & utilities
   image_picker: ^1.0.7
-
-  # 👇 Use local record plugin instead of pub.dev
+  video_thumbnail: ^0.5.0   # ✅ Added for generating video thumbnails
   record:
     path: ./plugins/record
-
   geolocator: ^11.0.0
   geocoding: ^2.1.1
   http: ^1.2.1
@@ -40,15 +38,15 @@ dev_dependencies:
     sdk: flutter
 
   flutter_lints: ^5.0.0
-  flutter_launcher_icons: ^0.11.0   # 👈 added
+  flutter_launcher_icons: ^0.11.0
 
 flutter:
   uses-material-design: true
 
   assets:
-    - assets/images/logo.png   # 👈 splash / in-app logo
+    - assets/images/logo.png
 
 flutter_icons:
   android: true
   ios: false
-  image_path: "assets/images/app_icon.png"   # 👈 launcher icon only
+  image_path: "assets/images/app_icon.png"
