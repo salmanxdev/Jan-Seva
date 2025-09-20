@@ -22,7 +22,6 @@ class _HomePageState extends State<HomePage> {
   Map<String, dynamic>? userReport;
   List<Map<String, dynamic>> areaReports = [];
 
-  // Cache for thumbnails
   final Map<String, String> _thumbnailCache = {};
 
   @override
@@ -35,15 +34,16 @@ class _HomePageState extends State<HomePage> {
     if (user == null) return;
 
     try {
-      // 1️⃣ Fetch user profile to get pincode
+      // 1️⃣ Get user profile pincode
       final userDoc = await FirebaseFirestore.instance
           .collection('users')
           .doc(user!.uid)
           .get();
       final userData = userDoc.data();
       final pincode = userData?['areaPincode'] ?? userData?['pincode'];
+      debugPrint("✅ User profile pincode = $pincode");
 
-      // 2️⃣ Fetch latest user report
+      // 2️⃣ Latest user report
       final userReportsSnap = await FirebaseFirestore.instance
           .collection('reports')
           .where('userId', isEqualTo: user!.uid)
@@ -54,11 +54,13 @@ class _HomePageState extends State<HomePage> {
       if (userReportsSnap.docs.isNotEmpty) {
         userReport = userReportsSnap.docs.first.data();
         userReport!['reportId'] = userReportsSnap.docs.first.id;
+        debugPrint("✅ Found user report: ${userReport!['reportId']}");
       } else {
-        userReport = null; // no report yet
+        debugPrint("⚠️ No report found for this user");
+        userReport = null;
       }
 
-      // 3️⃣ Fetch all area reports with same pincode
+      // 3️⃣ Reports in same area
       if (pincode != null && pincode.isNotEmpty) {
         final areaReportsSnap = await FirebaseFirestore.instance
             .collection('reports')
@@ -71,11 +73,14 @@ class _HomePageState extends State<HomePage> {
           map['reportId'] = doc.id;
           return map;
         }).toList();
+
+        debugPrint("✅ Found ${areaReports.length} area reports");
       } else {
+        debugPrint("⚠️ No pincode in user profile");
         areaReports = [];
       }
     } catch (e) {
-      debugPrint("Error loading reports: $e");
+      debugPrint("❌ Error loading reports: $e");
     } finally {
       setState(() => isLoading = false);
     }
@@ -96,7 +101,6 @@ class _HomePageState extends State<HomePage> {
     return statusList.indexOf(status);
   }
 
-  /// Get thumbnail for video/photo with caching
   Future<String> _getThumbnail(String url) async {
     if (_thumbnailCache.containsKey(url)) return _thumbnailCache[url]!;
 
@@ -114,9 +118,7 @@ class _HomePageState extends State<HomePage> {
           _thumbnailCache[url] = thumbPath;
           return thumbPath;
         }
-      } catch (_) {
-        // fallback to url
-      }
+      } catch (_) {}
     }
     _thumbnailCache[url] = url;
     return url;
@@ -134,13 +136,12 @@ class _HomePageState extends State<HomePage> {
       backgroundColor: Colors.white,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18), // ✅ Match Report Page
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 6), // ✅ Same spacing as Report Page
+              const SizedBox(height: 6),
 
-              // 🔹 App Logo (small)
               Center(
                 child: Image.asset(
                   "assets/images/logo.png",
@@ -149,9 +150,9 @@ class _HomePageState extends State<HomePage> {
                   fit: BoxFit.contain,
                 ),
               ),
-              const SizedBox(height: 18), // ✅ Same spacing as Report Page
+              const SizedBox(height: 18),
 
-              // 🔹 Complaint Status Card (User's own report)
+              // 🔹 Complaint Status Card (always visible)
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
@@ -161,7 +162,7 @@ class _HomePageState extends State<HomePage> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Left: Status list
+                    // Left side
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,12 +172,17 @@ class _HomePageState extends State<HomePage> {
                             style: const TextStyle(color: Colors.white),
                           ),
                           const SizedBox(height: 12),
-                          ..._buildStatusItems(
-                              userReport?['status'] ?? "No report yet"),
+                          if (userReport != null)
+                            ..._buildStatusItems(userReport!['status'])
+                          else
+                            const Text(
+                              "You have not reported any issue yet.",
+                              style: TextStyle(color: Colors.white70),
+                            ),
                         ],
                       ),
                     ),
-                    // Right: Days counter
+                    // Right side
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
@@ -238,7 +244,10 @@ class _HomePageState extends State<HomePage> {
                           issueName: report['category'] ?? 'Issue',
                           area: report['areaPincode'] ?? 'Unknown',
                           timeTaken: _computeDays(report['createdAt']),
-                          city: report['district'] ?? report['town'] ?? '',
+                          city: report['district'] ??
+                              report['town'] ??
+                              report['city'] ??
+                              '',
                         ),
                       );
                     },
@@ -272,11 +281,9 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-/// 🔹 Status Item Widget
 class _StatusItem extends StatelessWidget {
   final String text;
   final bool isCompleted;
-
   const _StatusItem(this.text, {this.isCompleted = false});
 
   @override
@@ -307,7 +314,6 @@ class _StatusItem extends StatelessWidget {
   }
 }
 
-/// 🔹 Issue Card Widget
 class _IssueCard extends StatelessWidget {
   final String imageUrl;
   final String issueName;
@@ -332,12 +338,7 @@ class _IssueCard extends StatelessWidget {
         width: 100,
         height: 100,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => Container(
-          width: 100,
-          height: 100,
-          color: Colors.grey,
-          child: const Icon(Icons.image, color: Colors.white),
-        ),
+        errorBuilder: (_, __, ___) => _errorBox(),
       );
     } else {
       imageWidget = Image.file(
@@ -345,12 +346,7 @@ class _IssueCard extends StatelessWidget {
         width: 100,
         height: 100,
         fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => Container(
-          width: 100,
-          height: 100,
-          color: Colors.grey,
-          child: const Icon(Icons.image, color: Colors.white),
-        ),
+        errorBuilder: (_, __, ___) => _errorBox(),
       );
     }
 
@@ -382,4 +378,11 @@ class _IssueCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _errorBox() => Container(
+        width: 100,
+        height: 100,
+        color: Colors.grey,
+        child: const Icon(Icons.image, color: Colors.white),
+      );
 }
