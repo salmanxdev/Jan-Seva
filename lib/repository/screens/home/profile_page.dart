@@ -63,35 +63,21 @@ class _ProfilePageState extends State<ProfilePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // 🔹 Profile Avatar (like login form)
-              Center(
-                child: Column(
-                  children: [
-                    CircleAvatar(
-                      radius: 55,
-                      backgroundColor: primaryBlue,
-                      child: CircleAvatar(
-                        radius: 52,
-                        backgroundImage: AssetImage(
-                          "assets/images/profile.png",
-                          // Use NetworkImage(userData?['photoUrl'] ?? 'assets/images/profile.png')
-                          // if you allow users to upload profile photo
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      "${userData?['firstName'] ?? ''}",
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: Colors.black87,
-                        fontSize: 18,
-                      ),
-                    ),
-                  ],
+              // 🔹 User Avatar Icon
+              const CircleAvatar(
+                radius: 50,
+                backgroundColor: primaryBlue,
+                child: Icon(Icons.person, size: 60, color: Colors.white),
+              ),
+              const SizedBox(height: 40),
+              Text(
+                "${userData?['firstName'] ?? ''} ${userData?['lastName'] ?? ''}",
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: Colors.black87,
+                  fontSize: 18,
                 ),
               ),
-
               const SizedBox(height: 40),
 
               // 🔹 Fields
@@ -105,7 +91,9 @@ class _ProfilePageState extends State<ProfilePage> {
               const SizedBox(height: 20),
               _buildTextField("STATE", userData?['state'] ?? ''),
               const SizedBox(height: 20),
-              _buildTextField("TOWN", userData?['town'] ?? ''),
+              _buildTextField("DISTRICT", userData?['district'] ?? ''), // ✅ Fixed key
+              const SizedBox(height: 20),
+              _buildTextField("PINCODE", userData?['pincode'] ?? ''), // ✅ Added pincode
             ],
           ),
         ),

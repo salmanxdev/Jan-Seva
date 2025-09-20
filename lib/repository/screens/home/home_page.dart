@@ -1,3 +1,4 @@
+// lib/screens/home/home_page.dart
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -42,30 +43,37 @@ class _HomePageState extends State<HomePage> {
       final userData = userDoc.data();
       final pincode = userData?['areaPincode'] ?? userData?['pincode'];
 
-      // 2️⃣ Fetch the latest report of this user
+      // 2️⃣ Fetch latest user report
       final userReportsSnap = await FirebaseFirestore.instance
           .collection('reports')
           .where('userId', isEqualTo: user!.uid)
           .orderBy('createdAt', descending: true)
           .limit(1)
           .get();
+
       if (userReportsSnap.docs.isNotEmpty) {
         userReport = userReportsSnap.docs.first.data();
         userReport!['reportId'] = userReportsSnap.docs.first.id;
+      } else {
+        userReport = null; // no report yet
       }
 
-      // 3️⃣ Fetch reports in the same area
-      final areaReportsSnap = await FirebaseFirestore.instance
-          .collection('reports')
-          .where('areaPincode', isEqualTo: pincode)
-          .orderBy('createdAt', descending: true)
-          .get();
+      // 3️⃣ Fetch all area reports with same pincode
+      if (pincode != null && pincode.isNotEmpty) {
+        final areaReportsSnap = await FirebaseFirestore.instance
+            .collection('reports')
+            .where('areaPincode', isEqualTo: pincode)
+            .orderBy('createdAt', descending: true)
+            .get();
 
-      areaReports = areaReportsSnap.docs.map((doc) {
-        final map = doc.data();
-        map['reportId'] = doc.id;
-        return map;
-      }).toList();
+        areaReports = areaReportsSnap.docs.map((doc) {
+          final map = doc.data();
+          map['reportId'] = doc.id;
+          return map;
+        }).toList();
+      } else {
+        areaReports = [];
+      }
     } catch (e) {
       debugPrint("Error loading reports: $e");
     } finally {
@@ -122,111 +130,123 @@ class _HomePageState extends State<HomePage> {
       );
     }
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 🔹 App Logo (small)
-          Center(
-            child: Image.asset(
-              "assets/images/logo.png",
-              width: 120,
-              height: 40,
-              fit: BoxFit.contain,
-            ),
-          ),
-          const SizedBox(height: 24),
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18), // ✅ Match Report Page
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 6), // ✅ Same spacing as Report Page
 
-          // 🔹 Complaint Status Card (User's own report)
-          if (userReport != null)
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: primaryBlue,
-                borderRadius: BorderRadius.circular(20),
+              // 🔹 App Logo (small)
+              Center(
+                child: Image.asset(
+                  "assets/images/logo.png",
+                  width: 120,
+                  height: 40,
+                  fit: BoxFit.contain,
+                ),
               ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Left: Status list
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          "Complaint Status - ${userReport!['reportId']}",
-                          style: const TextStyle(color: Colors.white),
-                        ),
-                        const SizedBox(height: 12),
-                        ..._buildStatusItems(
-                            userReport!['status'] ?? "Verification & Assignment"),
-                      ],
-                    ),
-                  ),
-                  // Right: Days counter
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      children: [
-                        const Text(
-                          "Days",
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
+              const SizedBox(height: 18), // ✅ Same spacing as Report Page
+
+              // 🔹 Complaint Status Card (User's own report)
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: primaryBlue,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Left: Status list
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            "Complaint Status - ${userReport?['reportId'] ?? 'No report yet'}",
+                            style: const TextStyle(color: Colors.white),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          _computeDays(userReport!['createdAt']),
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 22,
-                          ),
-                        ),
-                      ],
+                          const SizedBox(height: 12),
+                          ..._buildStatusItems(
+                              userReport?['status'] ?? "No report yet"),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                    // Right: Days counter
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        children: [
+                          const Text(
+                            "Days",
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            userReport != null
+                                ? _computeDays(userReport!['createdAt'])
+                                : "0",
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 22,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
 
-          const SizedBox(height: 32),
+              const SizedBox(height: 32),
 
-          // 🔹 Area Reports
-          const Text(
-            "Recent Area Updates",
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-            ),
+              // 🔹 Area Reports
+              const Text(
+                "Recent Area Updates",
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              if (areaReports.isEmpty)
+                const Text("No recent updates",
+                    style: TextStyle(color: Colors.black54))
+              else
+                ...areaReports.map((report) {
+                  final mediaUrl = report['photoUrl'] ?? report['videoUrl'] ?? '';
+                  return FutureBuilder<String>(
+                    future: _getThumbnail(mediaUrl),
+                    builder: (context, snapshot) {
+                      final thumbUrl = snapshot.data ?? mediaUrl;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: _IssueCard(
+                          imageUrl: thumbUrl,
+                          issueName: report['category'] ?? 'Issue',
+                          area: report['areaPincode'] ?? 'Unknown',
+                          timeTaken: _computeDays(report['createdAt']),
+                          city: report['district'] ?? report['town'] ?? '',
+                        ),
+                      );
+                    },
+                  );
+                }).toList(),
+            ],
           ),
-          const SizedBox(height: 16),
-
-          ...areaReports.map((report) {
-            final mediaUrl = report['photoUrl'] ?? report['videoUrl'] ?? '';
-            return FutureBuilder<String>(
-              future: _getThumbnail(mediaUrl),
-              builder: (context, snapshot) {
-                final thumbUrl = snapshot.data ?? mediaUrl;
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: _IssueCard(
-                    imageUrl: thumbUrl,
-                    issueName: report['category'] ?? 'Issue',
-                    area: report['areaPincode'] ?? 'Unknown',
-                    timeTaken: _computeDays(report['createdAt']),
-                    city: report['town'] ?? report['city'] ?? '',
-                  ),
-                );
-              },
-            );
-          }).toList(),
-        ],
+        ),
       ),
     );
   }
@@ -252,7 +272,7 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-/// 🔹 Status Item Widget with colored dot/box
+/// 🔹 Status Item Widget
 class _StatusItem extends StatelessWidget {
   final String text;
   final bool isCompleted;
@@ -305,6 +325,35 @@ class _IssueCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Widget imageWidget;
+    if (imageUrl.startsWith('http')) {
+      imageWidget = Image.network(
+        imageUrl,
+        width: 100,
+        height: 100,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => Container(
+          width: 100,
+          height: 100,
+          color: Colors.grey,
+          child: const Icon(Icons.image, color: Colors.white),
+        ),
+      );
+    } else {
+      imageWidget = Image.file(
+        File(imageUrl),
+        width: 100,
+        height: 100,
+        fit: BoxFit.cover,
+        errorBuilder: (context, error, stackTrace) => Container(
+          width: 100,
+          height: 100,
+          color: Colors.grey,
+          child: const Icon(Icons.image, color: Colors.white),
+        ),
+      );
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: primaryBlue,
@@ -317,18 +366,7 @@ class _IssueCard extends StatelessWidget {
               topLeft: Radius.circular(20),
               bottomLeft: Radius.circular(20),
             ),
-            child: Image.file(
-              File(imageUrl),
-              width: 100,
-              height: 100,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => Container(
-                width: 100,
-                height: 100,
-                color: Colors.grey,
-                child: const Icon(Icons.image, color: Colors.white),
-              ),
-            ),
+            child: imageWidget,
           ),
           const SizedBox(width: 12),
           Expanded(

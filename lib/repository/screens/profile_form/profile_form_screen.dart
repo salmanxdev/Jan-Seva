@@ -20,6 +20,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
   final TextEditingController lastNameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController phoneController = TextEditingController();
+  final TextEditingController pincodeController = TextEditingController(); // ✅ New controller
 
   String? selectedState;
   String? selectedDistrict;
@@ -28,11 +29,34 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
   @override
   void initState() {
     super.initState();
+
     // Autofill phone from Firebase Auth user
     final phone = FirebaseAuth.instance.currentUser?.phoneNumber;
     if (phone != null) {
       phoneController.text = phone;
     }
+
+    // Load existing profile data
+    _loadProfile();
+  }
+
+  /// Load existing profile from Firestore
+  Future<void> _loadProfile() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+
+    final doc = await FirebaseFirestore.instance.collection("users").doc(user.uid).get();
+    if (!doc.exists) return;
+
+    final data = doc.data()!;
+    setState(() {
+      firstNameController.text = data["firstName"] ?? "";
+      lastNameController.text = data["lastName"] ?? "";
+      emailController.text = data["email"] ?? "";
+      selectedState = data["state"];
+      selectedDistrict = data["district"];
+      pincodeController.text = data["pincode"] ?? ""; // ✅ Load pincode
+    });
   }
 
   /// Save user profile into Firestore + SharedPreferences
@@ -50,7 +74,8 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
         phoneController.text.isEmpty ||
         emailController.text.isEmpty ||
         selectedState == null ||
-        selectedDistrict == null) {
+        selectedDistrict == null ||
+        pincodeController.text.isEmpty) { // ✅ Validate pincode
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Please fill all fields")),
       );
@@ -67,6 +92,7 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
         "email": emailController.text.trim(),
         "state": selectedState,
         "district": selectedDistrict,
+        "pincode": pincodeController.text.trim(), // ✅ Save pincode
         "createdAt": FieldValue.serverTimestamp(),
       });
 
@@ -159,6 +185,16 @@ class _ProfileFormScreenState extends State<ProfileFormScreen> {
                     ),
                   ),
                 ],
+              ),
+
+              const SizedBox(height: 16),
+
+              // 🔹 Pincode Input (full width)
+              _buildInputField(
+                "PINCODE",
+                "Enter Pincode",
+                pincodeController,
+                keyboardType: TextInputType.number,
               ),
 
               const SizedBox(height: 30),
