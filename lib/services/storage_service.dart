@@ -1,6 +1,7 @@
 // lib/services/storage_service.dart
 import 'dart:io';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
@@ -8,41 +9,63 @@ import 'package:path_provider/path_provider.dart';
 class StorageService {
   final FirebaseStorage _storage = FirebaseStorage.instance;
 
-  /// Upload a file to Firebase Storage
-  Future<String> uploadFile(File file, String destinationPath) async {
+  /// Upload a file to Firebase Storage with metadata
+  Future<String> uploadFile(
+    File file,
+    String destinationPath, {
+    Map<String, String>? customMetadata,
+  }) async {
     final ref = _storage.ref().child(destinationPath);
-    final snapshot = await ref.putFile(file);
+
+    final metadata = SettableMetadata(customMetadata: customMetadata);
+
+    final snapshot = await ref.putFile(file, metadata);
     return await snapshot.ref.getDownloadURL();
   }
 
-  /// Stamp a Google Static Map on the photo and upload the stamped file.
+  /// Stamp a Google Static Map on the photo and upload the stamped file
   Future<String> uploadPhotoWithMapStamp({
     required File photoFile,
     required double latitude,
     required double longitude,
     required String reportId,
+    required String userPincode, // uploader's area
     required String googleMapsApiKey,
   }) async {
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+
     // 1️⃣ Fetch static map image
     final mapUrl =
         'https://maps.googleapis.com/maps/api/staticmap?center=$latitude,$longitude&zoom=16&size=600x200&markers=color:red%7C$latitude,$longitude&key=$googleMapsApiKey';
 
     final response = await http.get(Uri.parse(mapUrl));
     if (response.statusCode != 200) {
-      // fallback: upload original photo
-      return uploadFile(photoFile, 'reports/$reportId/photo.jpg');
+      // fallback: upload original photo with metadata
+      return uploadFile(
+        photoFile,
+        'reports/$reportId/photo.jpg',
+        customMetadata: {'uploaderUid': uid, 'pincode': userPincode},
+      );
     }
 
     final mapImg = img.decodeImage(response.bodyBytes);
     if (mapImg == null) {
-      return uploadFile(photoFile, 'reports/$reportId/photo.jpg');
+      return uploadFile(
+        photoFile,
+        'reports/$reportId/photo.jpg',
+        customMetadata: {'uploaderUid': uid, 'pincode': userPincode},
+      );
     }
 
     // 2️⃣ Load main photo
     final photoBytes = await photoFile.readAsBytes();
     final photoImg = img.decodeImage(photoBytes);
     if (photoImg == null) {
-      return uploadFile(photoFile, 'reports/$reportId/photo.jpg');
+      return uploadFile(
+        photoFile,
+        'reports/$reportId/photo.jpg',
+        customMetadata: {'uploaderUid': uid, 'pincode': userPincode},
+      );
     }
 
     // Resize map to ~30% width of photo
@@ -78,10 +101,14 @@ class StorageService {
     );
     await stampedFile.writeAsBytes(stampedBytes);
 
-    // 6️⃣ Upload to Firebase Storage
-    final uploadedUrl = await uploadFile(stampedFile, 'reports/$reportId/photo.jpg');
+    // 6️⃣ Upload to Firebase Storage with metadata
+    final uploadedUrl = await uploadFile(
+      stampedFile,
+      'reports/$reportId/photo.jpg',
+      customMetadata: {'uploaderUid': uid, 'pincode': userPincode},
+    );
 
-    // Cleanup
+    // Cleanup temporary file
     try {
       if (await stampedFile.exists()) await stampedFile.delete();
     } catch (_) {}

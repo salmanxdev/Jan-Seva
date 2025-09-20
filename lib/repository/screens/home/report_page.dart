@@ -184,15 +184,14 @@ class _ReportPageState extends State<ReportPage> {
               children: [
                 const SizedBox(height: 6),
                 Center(
-                  child: Text(
-                    'Jan-Seva',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: primaryBlue,
-                    ),
+                  child: Image.asset(
+                    "assets/images/logo.png",
+                    width: 120,  // adjust to match previous text height
+                    height: 40,
+                    fit: BoxFit.contain,
                   ),
                 ),
+
                 const SizedBox(height: 18),
 
                 // Description
