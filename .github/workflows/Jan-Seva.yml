@@ -30,9 +30,12 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
-      # 5️⃣ Generate App Icons (Android only, skip iOS)
-      - name: Generate App Icons
-        run: flutter pub run flutter_launcher_icons
+      # 5️⃣ Generate Android App Icons ONLY
+      - name: Generate Android App Icons
+        run: flutter pub run flutter_launcher_icons:main -f flutter_launcher_icons.yaml
+        env:
+          # Optional: only generate Android icons via your config
+          FLUTTER_ICONS_PLATFORM: android
 
       # 6️⃣ Build the release APK
       - name: Build APK
