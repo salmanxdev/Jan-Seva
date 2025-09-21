@@ -32,10 +32,8 @@ jobs:
 
       # 5️⃣ Generate Android App Icons ONLY
       - name: Generate Android App Icons
-        run: flutter pub run flutter_launcher_icons:main -f flutter_launcher_icons.yaml
-        env:
-          # Optional: only generate Android icons via your config
-          FLUTTER_ICONS_PLATFORM: android
+        run: flutter pub run flutter_launcher_icons
+        # Ensure your pubspec.yaml has ios: false under flutter_icons
 
       # 6️⃣ Build the release APK
       - name: Build APK
