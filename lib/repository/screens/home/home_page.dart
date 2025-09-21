@@ -21,7 +21,6 @@ class _HomePageState extends State<HomePage> {
 
   Map<String, dynamic>? userReport;
   List<Map<String, dynamic>> areaReports = [];
-  List<String> debugLogs = [];
   final Map<String, String> _thumbnailCache = {};
 
   @override
@@ -30,20 +29,14 @@ class _HomePageState extends State<HomePage> {
     _loadData();
   }
 
-  void addLog(String message) {
-    debugLogs.add(message);
-  }
-
   Future<void> _loadData() async {
     if (user == null) {
-      addLog("❌ No user logged in");
       setState(() => isLoading = false);
       return;
     }
 
     setState(() {
       isLoading = true;
-      debugLogs.clear();
     });
 
     try {
@@ -57,9 +50,6 @@ class _HomePageState extends State<HomePage> {
       final rawPincode = userData['areaPincode'] ?? userData['pincode'];
       final pincode = rawPincode?.toString().trim();
 
-      addLog("✅ User data: $userData");
-      addLog("ℹ️ User pincode: $pincode");
-
       // 🔹 2️⃣ Latest user report
       final userReportsSnap = await FirebaseFirestore.instance
           .collection('reports')
@@ -71,13 +61,8 @@ class _HomePageState extends State<HomePage> {
       if (userReportsSnap.docs.isNotEmpty) {
         userReport = userReportsSnap.docs.first.data();
         userReport!['reportId'] = userReportsSnap.docs.first.id;
-        addLog("✅ Found user report: ${userReport!['reportId']}");
-        if (!userReport!.containsKey('createdAt')) {
-          addLog("⚠️ Missing createdAt in user report");
-        }
       } else {
         userReport = null;
-        addLog("⚠️ No report found for this user");
       }
 
       // 🔹 3️⃣ Reports in same area
@@ -91,20 +76,13 @@ class _HomePageState extends State<HomePage> {
         areaReports = areaReportsSnap.docs.map((doc) {
           final map = doc.data();
           map['reportId'] = doc.id;
-
-          // Highlight missing fields
-          if (!map.containsKey('createdAt')) addLog("⚠️ Missing createdAt in ${doc.id}");
-          if (!map.containsKey('areaPincode')) addLog("⚠️ Missing areaPincode in ${doc.id}");
           return map;
         }).toList();
-
-        addLog("✅ Found ${areaReports.length} area reports");
       } else {
-        addLog("⚠️ User profile has no pincode");
         areaReports = [];
       }
-    } catch (e) {
-      addLog("❌ Error loading reports: $e");
+    } catch (_) {
+      areaReports = [];
     } finally {
       if (mounted) setState(() => isLoading = false);
     }
@@ -281,24 +259,6 @@ class _HomePageState extends State<HomePage> {
                   }).toList(),
 
                 const SizedBox(height: 24),
-                // 🔹 Debug Logs Panel
-                ExpansionTile(
-                  title: const Text(
-                    "Debug Logs",
-                    style: TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  children: debugLogs
-                      .map((e) => Padding(
-                            padding: const EdgeInsets.all(4.0),
-                            child: Text(
-                              e,
-                              style: const TextStyle(
-                                  fontSize: 13, color: Colors.black87),
-                            ),
-                          ))
-                      .toList(),
-                ),
               ],
             ),
           ),
