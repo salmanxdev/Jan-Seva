@@ -48,5 +48,5 @@ flutter:
 
 flutter_icons:
   android: true
-  ios: false
+  ios: true
   image_path: "assets/images/app_icon.png"
