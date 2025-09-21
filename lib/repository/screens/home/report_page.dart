@@ -353,7 +353,7 @@ class _ReportPageState extends State<ReportPage> {
                 DropdownButtonFormField<String>(
                   value: _selectedCategory,
                   decoration: _inputDecoration('Select category'),
-                  items: ['Road', 'Light', 'Sanitation']
+                  items: ['Road Issue', 'Light Issue', 'Sanitation Issue']
                       .map((c) =>
                           DropdownMenuItem(value: c, child: Text(c)))
                       .toList(),
