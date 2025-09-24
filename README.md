@@ -1,16 +1,29 @@
-# myapp
+# Jan-Seva App 🇮🇳
 
-A new Flutter project.
+Jan-Seva is a citizen-centric mobile application designed to make **government services and community support easily accessible**.  
+It acts as a **digital platform** that bridges the gap between citizens and public resources, ensuring **transparency, accessibility, and inclusivity**.  
 
-## Getting Started
+---
 
-This project is a starting point for a Flutter application.
+## 🌟 Key Highlights
+- One-stop access to government schemes and services  
+- Multi-language support for diverse communities  
+- AI-powered chatbot for instant assistance  
+- Secure digital document storage  
+- Real-time updates and notifications  
 
-A few resources to get you started if this is your first Flutter project:
+---
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## 🏗️ Technology
+Built with **Flutter (Dart)** for cross-platform access, powered by **Firebase** for secure backend services, and integrated with **GitHub Actions** for seamless development and deployment.  
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+---
+
+## 📲 Download
+👉 [Download Jan-Seva App (APK)](https://firebasestorage.googleapis.com/v0/b/jan-seva-firebase.firebasestorage.app/o/apk%2FJan-Seva.apk?alt=media&token=3ba4225a-6cdf-4c7a-99f2-4261a959dfcc)  
+*(Play Store link will be added once officially published)*  
+
+---
+
+## 👨‍💻 About Us
+Jan-Seva is developed by a passionate team with the vision of making **government services truly accessible to every citizen of India**.
